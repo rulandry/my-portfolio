@@ -22,7 +22,6 @@ export default function Footer() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPhoneQr, setShowPhoneQr] = useState(false);
-  const [showContactNotice, setShowContactNotice] = useState(false);
 
   useEffect(() => {
     if (!status.message) return;
@@ -36,11 +35,10 @@ export default function Footer() {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setShowPhoneQr(false);
-        setShowContactNotice(false);
       }
     };
 
-    if (showPhoneQr || showContactNotice) {
+    if (showPhoneQr) {
       document.addEventListener("keydown", handleEscape);
       document.body.style.overflow = "hidden";
     }
@@ -49,7 +47,7 @@ export default function Footer() {
       document.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = "";
     };
-  }, [showPhoneQr, showContactNotice]);
+  }, [showPhoneQr]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -62,60 +60,25 @@ export default function Footer() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-
-    // Temporary behavior:
-    // Instead of sending the message to the backend, we show a modal explaining
-    // that direct form messaging is temporarily unavailable on the current hosting setup.
-    setShowContactNotice(true);
-
-    // Optional: keep a small info status under the form as well.
-    setStatus({
-      type: "info",
-      message:
-        "Direct form sending is temporarily unavailable. Please use email or phone for now.",
-    });
-
-    // ------------------------------------------------------------------
-    // The code below is the real backend submission logic.
-    // It sends the form data to FastAPI backend API.
-    // We are keeping it here for later use when you upgrade hosting
-    // or switch to an email API service.
-    // ------------------------------------------------------------------
-
-    /*
     setIsSubmitting(true);
     setStatus({ type: "", message: "" });
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/contact`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(
-          Array.isArray(data.detail)
-            ? data.detail
-                .map((item: { loc?: unknown[]; msg?: string }) => {
-                  const field = item?.loc?.[item.loc.length - 1] ?? "field";
-                  return `${field}: ${item.msg ?? "Invalid value"}`;
-                })
-                .join(" | ")
-            : data.detail || data.message || "Failed to send message."
-        );
+        throw new Error(data.message || "Failed to send message.");
       }
 
       setStatus({
         type: "success",
-        message: "Message sent successfully.",
+        message: "Message sent successfully. I'll get back to you soon!",
       });
 
       setFormData({
@@ -133,11 +96,9 @@ export default function Footer() {
             ? error.message
             : "Something went wrong. Please try again.",
       });
-      console.error(error);
     } finally {
       setIsSubmitting(false);
     }
-    */
   };
 
   return (
@@ -443,55 +404,6 @@ export default function Footer() {
         </div>
       )}
 
-      {showContactNotice && (
-        <div
-          className="theme-modal-overlay fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-6"
-          onClick={() => setShowContactNotice(false)}
-        >
-          <div
-            className="theme-modal border rounded-2xl p-6 sm:p-7 max-w-lg w-full text-center relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setShowContactNotice(false)}
-              className="absolute top-3 right-3 theme-muted hover:text-current text-xl"
-              aria-label="Close notice modal"
-            >
-              ×
-            </button>
-
-            <h3 className="theme-modal-heading text-2xl sm:text-3xl font-semibold mb-4">
-              Messaging temporarily unavailable
-            </h3>
-
-            <p className="theme-muted text-sm sm:text-base leading-relaxed mb-6">
-              Direct form sending is not available at the moment.
-              Please feel free to reach out directly by email or phone instead.
-            </p>
-
-            <div className="space-y-3 mb-6">
-              <a
-                href={`mailto:${emailAddress}`}
-                className="block w-full rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium px-5 py-3 transition-colors"
-              >
-                Email Me
-              </a>
-
-              <a
-                href={`tel:${phoneNumber}`}
-                className="block w-full rounded-xl theme-panel border theme-border px-5 py-3 hover:border-purple-400 transition-colors"
-              >
-                Call Me
-              </a>
-            </div>
-
-            <p className="text-xs sm:text-sm theme-muted">
-              This form submission logic will be re-enabled later. Thank you!
-            </p>
-          </div>
-        </div>
-      )}
     </footer>
   );
 }
