@@ -2,11 +2,11 @@
 
 Welcome to my personal portfolio project. This website showcases my background, projects, technical skills, professional experience, certificates, and interests in Azure support, Microsoft 365, cloud technologies, identity management, and cybersecurity.
 
-Built with **Next.js**, **TypeScript**, and **Tailwind CSS**, the portfolio includes responsive UI, theme switching, interactive skills, sliding experience and certificate sections, certificate image previews, and contact options for visitors. A separate **FastAPI** contact API is retained in the repository; the live contact form currently shows an availability notice instead of submitting to it.
+Built with **Next.js**, **TypeScript**, and **Tailwind CSS**, the portfolio includes responsive UI, theme switching, interactive skills, sliding experience and certificate sections, certificate image previews, and a working contact form that delivers visitor messages straight to my inbox through a built-in Next.js API route.
 
 ## Live Portfolio
 
-- **Website:** [ruglan.vercel.app](https://ruglan.vercel.app)
+- **Website:** [portfolio.ruglan.tech](https://portfolio.ruglan.tech)
 - **Repository:** [rulandry/my-portfolio](https://github.com/rulandry/my-portfolio)
 
 ---
@@ -21,9 +21,9 @@ The portfolio combines a responsive frontend with interactive sections and direc
 - **Sliding Experience Section**: Experience cards displayed in a single-row carousel with touch, mouse drag, and arrow navigation
 - **Certificates and Badges**: Certificate carousel with local images, modal previews, keyboard close support, and mobile-friendly interaction
 - **Project Showcase**: Personal Vault App and LoanLux remain featured with detailed previews and migration notices while their live applications may be unavailable
+- **Working Contact Form**: Messages are validated and emailed to me, with Reply-To set to the visitor, a hidden honeypot field against bots, and basic rate limiting
 - **Contact Options**: Email link, CV download, phone QR modal, GitHub, and LinkedIn links
 - **Accessible Tooltips**: Hover and keyboard-focus labels for icon-based navigation and footer actions
-- **Contact API Code**: FastAPI contact validation and email-delivery logic are retained, but the live form does not currently call the API
 - **Theme-Aware UI**: Shared theme variables keep cards, forms, tooltips, and overlays consistent with the selected appearance
 
 ---
@@ -38,24 +38,37 @@ The portfolio combines a responsive frontend with interactive sections and direc
 - Tailwind CSS
 - next-themes
 - qrcode.react
+- Vercel Analytics
 
 ### Backend
 
-- FastAPI
-- Python
-- Uvicorn
-- Pydantic
-- SQLAlchemy
-- Python Dotenv
+- Next.js Route Handler (`app/api/contact`) running on Vercel
+- Nodemailer with Gmail SMTP for email delivery
+
+### Hosting and DNS
+
+- Vercel (hosting and deployments)
+- Cloudflare (DNS for `ruglan.tech`)
 
 ## Deployment
 
-- **Frontend:** Vercel, serving [ruglan.vercel.app](https://ruglan.vercel.app)
+- **Production URL:** [portfolio.ruglan.tech](https://portfolio.ruglan.tech), hosted on Vercel
+- **DNS:** Cloudflare `CNAME` record for `portfolio` pointing to Vercel, set to **DNS only** so Vercel manages the SSL certificate
+- **Redirects:** `ruglan.vercel.app` and `my-portfolio-opal-ten-76.vercel.app` permanently redirect (308) to `portfolio.ruglan.tech`
 - **Source repository:** `rulandry/my-portfolio`, production branch `main`
-- **Latest verified production source:** `90ff7e43a41126ba2852ef725dd67b8b60d9bf23`
-- **Production restoration:** Deployed through the Vercel CLI on November 21, 2026
+- **Deploying:** push to `main`, then deploy with the Vercel CLI (`vercel deploy --prod`), since automatic GitHub-to-Vercel deployments have not been reliable
 
-Automatic GitHub-to-Vercel deployment triggering is still under investigation. The backend source is present in `backend/`, but its current hosting status has not been verified.
+### Environment Variables
+
+The contact form needs these variables in Vercel (**Settings → Environment Variables**, Production). Add them to `.env.local` to send real emails from a local run.
+
+| Variable | Purpose |
+|---|---|
+| `GMAIL_USER` | Gmail account that sends the messages |
+| `GMAIL_APP_PASSWORD` | Gmail app password for that account (not the normal password) |
+| `MAIL_TO` | Address that receives contact messages |
+
+Changes to environment variables apply only after the next deployment. Without them, the form shows a "Messaging is not configured yet" message.
 
 ---
 
@@ -69,7 +82,7 @@ The portfolio currently includes:
 - **Experience**: Technical experience cards in a horizontal carousel
 - **Certificates and Badges**: Certificate carousel with clickable image previews
 - **Projects**: Featured projects including Personal Vault App and LoanLux
-- **Contact**: Contact form notice, email link, CV download, phone QR, GitHub, and LinkedIn
+- **Contact**: Working contact form, email link, CV download, phone QR, GitHub, and LinkedIn
 
 ---
 
@@ -107,8 +120,9 @@ TypeScript checking uses the installed compiler directly; there is no separate `
 ## Project Structure
 
 - `app/`: Next.js homepage, layout, global styles, and UI components
+- `app/api/contact/`: Contact form API route that validates messages and sends them by email
 - `public/`: Images, project screenshots, logo, and CV PDF
-- `backend/`: FastAPI contact API source and Python requirements
+- `backend/`: Legacy FastAPI contact API, no longer used by the live site
 - `tests/`: Automated theme contrast checks
 
 ---
@@ -129,9 +143,14 @@ Both projects are undergoing migration and their live applications may temporari
 
 ## Contact Form Notes
 
-The frontend form currently shows a notice that direct messaging is unavailable instead of sending a request. The FastAPI contact endpoint and email-delivery code remain in the repository for future use; their live operation is not confirmed.
+The form in the Contact section posts to `/api/contact`, a Next.js route handler that runs on Vercel alongside the site. It:
 
-The live site provides direct email and phone contact options so visitors can still reach me reliably.
+- Validates name (2-100 characters), email, subject (3-200 characters), and message (10-2000 characters)
+- Silently drops submissions that fill the hidden `website` honeypot field
+- Allows up to 3 messages per minute from the same IP address (best effort, per server instance)
+- Sends the message through Gmail SMTP to `MAIL_TO`, with Reply-To set to the visitor's email
+
+If sending fails, the visitor sees an error and can still use the email and phone options. The older FastAPI backend in `backend/` is kept for reference only.
 
 ---
 
